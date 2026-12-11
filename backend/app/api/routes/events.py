@@ -13,14 +13,22 @@ from app.schemas.event import (
     EventCreateRequest,
     EventResponse,
     EventSearchQuery,
+    EventUpdateRequest,
     AddSeatsRequest,
 )
 from app.services.event_service import (
     create_event,
     list_upcoming_events,
     search_events,
+    update_event,
 )
-from app.services.event_service import add_seats as add_seats_service
+from app.services.event_service import (
+    add_seats as add_seats_service,
+    create_event,
+    delete_event,
+    list_upcoming_events,
+    search_events,
+)
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -69,3 +77,24 @@ def add_seats_endpoint(
     _admin: User = Depends(require_admin),
 ):
     return add_seats_service(db, event_id, payload.seats)
+
+from app.schemas.event import EventUpdateRequest
+from app.services.event_service import update_event
+
+@router.put("/{event_id}", response_model=EventResponse)
+def update(
+    event_id: int,
+    payload: EventUpdateRequest,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
+):
+    return update_event(db, event_id, payload)
+
+@router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete(
+    event_id: int,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
+):
+    delete_event(db, event_id)
+    return None
