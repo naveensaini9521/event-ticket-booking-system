@@ -8,6 +8,9 @@ from pydantic import BaseModel, Field
 Category = Literal["concert", "conference", "sports", "theatre"]
 
 
+class AddSeatsRequest(BaseModel):
+    seats: int = Field(ge=1)
+    
 class EventCreateRequest(BaseModel):
     event_code: str = Field(min_length=1, max_length=50)
     name: str = Field(min_length=1, max_length=200)
