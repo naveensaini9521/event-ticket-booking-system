@@ -179,3 +179,30 @@ def test_search_events_by_price_range(client, admin_token):
     data = response.json()
     assert len(data) == 1
     assert data[0]["event_code"] == "EXPENSIVE01"
+    
+def test_admin_can_add_seats(client, admin_token):
+    resp = client.post(
+        "/api/events",
+        json=valid_event_payload(event_code="ADDST001"),
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    event_id = resp.json()["id"]
+
+    response = client.post(
+        f"/api/events/{event_id}/add-seats",
+        json={"seats": 50},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total_seats"] == 150
+    assert data["available_seats"] == 150
+
+
+def test_add_seats_requires_admin(client, normal_token):
+    response = client.post(
+        "/api/events/1/add-seats",
+        json={"seats": 10},
+        headers={"Authorization": f"Bearer {normal_token}"},
+    )
+    assert response.status_code == 403
