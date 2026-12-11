@@ -2,109 +2,6 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { myBookings, cancelBooking } from "../api/bookings";
 
-function EmptyState() {
-    return (
-        <div className="bg-white rounded-2xl shadow-sm p-16 text-center border border-slate-100">
-            <div className="text-6xl mb-4">🎟️</div>
-            <h3 className="text-xl font-bold text-slate-800 mb-2">No bookings yet</h3>
-            <p className="text-slate-500 mb-6">Your tickets will appear here once you book an event.</p>
-            <Link
-                to="/"
-                className="inline-block bg-slate-900 hover:bg-slate-800 text-white font-semibold px-6 py-2.5 rounded-xl transition-colors shadow-md"
-            >
-                Browse Events
-            </Link>
-        </div>
-    );
-}
-
-function BookingCard({ booking, onCancel }) {
-    const isConfirmed = booking.status === "confirmed";
-    const bookedDate = new Date(booking.booked_at);
-    const eventDate = booking.event ? new Date(booking.event.event_datetime) : null;
-
-    return (
-        <div className="bg-white rounded-2xl shadow-sm hover:shadow-lg transition-all overflow-hidden border border-slate-100">
-            <div className="flex flex-col md:flex-row">
-                {/* Left strip: status + booking ID */}
-                <div
-                    className={`md:w-2 w-full h-2 md:h-auto ${isConfirmed
-                            ? "bg-gradient-to-b from-emerald-400 to-cyan-500"
-                            : "bg-gradient-to-b from-slate-300 to-slate-400"
-                        }`}
-                />
-
-                {/* Main body */}
-                <div className="flex-1 p-5 md:p-6">
-                    <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
-                        <div>
-                            <div className="flex items-center gap-2 mb-1">
-                                <span className="text-xs font-bold uppercase tracking-widest text-slate-400">
-                                    Booking #{booking.id}
-                                </span>
-                                <span
-                                    className={`text-xs font-bold uppercase tracking-wide px-2.5 py-0.5 rounded-full ${isConfirmed
-                                            ? "bg-emerald-100 text-emerald-700"
-                                            : "bg-slate-100 text-slate-500"
-                                        }`}
-                                >
-                                    {booking.status}
-                                </span>
-                            </div>
-                            <h3 className="text-lg font-bold text-slate-800">
-                                {booking.event?.name || `Event #${booking.event_id}`}
-                            </h3>
-                            {booking.event && (
-                                <div className="text-sm text-slate-500 mt-1 space-y-0.5">
-                                    <p>📍 {booking.event.venue}</p>
-                                    {eventDate && (
-                                        <p>
-                                            📅 {eventDate.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} ·{" "}
-                                            {eventDate.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
-                                        </p>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="text-right">
-                            <p className="text-xs text-slate-400 uppercase tracking-wide">Total Paid</p>
-                            <p className="text-xl font-extrabold text-slate-800">
-                                ₹{Number(booking.total_price).toLocaleString("en-IN")}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-slate-100 text-sm">
-                        <div>
-                            <p className="text-xs text-slate-400 uppercase">Tickets</p>
-                            <p className="font-semibold text-slate-700">{booking.tickets}</p>
-                        </div>
-                        <div>
-                            <p className="text-xs text-slate-400 uppercase">Booked</p>
-                            <p className="font-semibold text-slate-700">
-                                {bookedDate.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
-                            </p>
-                        </div>
-                        <div className="flex items-end justify-end">
-                            {isConfirmed ? (
-                                <button
-                                    onClick={() => onCancel(booking.id)}
-                                    className="bg-red-50 hover:bg-red-100 text-red-600 font-semibold px-4 py-2 rounded-xl text-sm border border-red-200 transition-colors"
-                                >
-                                    Cancel
-                                </button>
-                            ) : (
-                                <span className="text-sm text-slate-400 italic py-2">Cancelled</span>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-}
-
 export default function MyBookingsPage() {
     const [bookings, setBookings] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -127,7 +24,7 @@ export default function MyBookingsPage() {
         if (!window.confirm("Are you sure you want to cancel this booking?")) return;
         try {
             await cancelBooking(bookingId);
-            setToast("Booking cancelled. Seats restored.");
+            setToast("Ticket cancelled successfully. Seats restored.");
             fetchBookings();
             setTimeout(() => setToast(""), 4000);
         } catch (err) {
@@ -135,62 +32,97 @@ export default function MyBookingsPage() {
         }
     };
 
-    const confirmedCount = bookings.filter((b) => b.status === "confirmed").length;
-
     return (
-        <div className="bg-slate-50 min-h-screen">
+        <div className="bg-slate-50 min-h-screen pb-12">
             {toast && (
-                <div className="fixed top-20 right-4 bg-emerald-600 text-white px-6 py-3 rounded-xl shadow-2xl z-50 animate-fadeIn font-medium">
-                    {toast}
+                <div className="fixed top-20 right-4 bg-slate-900 text-white px-6 py-3 rounded-lg shadow-2xl z-50 animate-fadeIn font-medium flex items-center gap-2">
+                    <span className="text-emerald-400">✓</span> {toast}
                 </div>
             )}
 
-            {/* Header banner */}
-            <section className="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white">
-                <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-                    <h1 className="text-4xl font-extrabold mb-2">My Bookings</h1>
-                    <p className="text-slate-300">Every ticket you've ever reserved — past and present.</p>
-                    <div className="flex gap-6 mt-6">
-                        <div>
-                            <div className="text-2xl font-extrabold">{bookings.length}</div>
-                            <div className="text-xs uppercase tracking-wide text-slate-400">Total bookings</div>
-                        </div>
-                        <div>
-                            <div className="text-2xl font-extrabold text-emerald-400">{confirmedCount}</div>
-                            <div className="text-xs uppercase tracking-wide text-slate-400">Confirmed</div>
-                        </div>
-                        <div>
-                            <div className="text-2xl font-extrabold text-slate-400">{bookings.length - confirmedCount}</div>
-                            <div className="text-xs uppercase tracking-wide text-slate-400">Cancelled</div>
-                        </div>
+            {/* Header */}
+            <div className="bg-white border-b border-slate-200">
+                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex justify-between items-center">
+                    <div>
+                        <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">My Bookings</h1>
+                        <p className="text-sm text-slate-500 mt-1">Your ticket wallet and order history.</p>
                     </div>
+                    <Link to="/dashboard" className="text-sm font-semibold text-blue-600 hover:text-blue-700">
+                        &larr; Back to Dashboard
+                    </Link>
                 </div>
-            </section>
+            </div>
 
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 {error && (
-                    <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl mb-6 text-sm">
+                    <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6 text-sm">
                         {error}
                     </div>
                 )}
 
                 {loading ? (
                     <div className="space-y-4">
-                        {[...Array(3)].map((_, i) => (
-                            <div key={i} className="bg-white rounded-2xl p-6 animate-pulse border border-slate-100">
-                                <div className="h-4 bg-slate-200 rounded w-1/3 mb-3" />
-                                <div className="h-3 bg-slate-200 rounded w-1/2 mb-2" />
-                                <div className="h-3 bg-slate-200 rounded w-1/4" />
-                            </div>
+                        {[1, 2].map((i) => (
+                            <div key={i} className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm animate-pulse h-40"></div>
                         ))}
                     </div>
                 ) : bookings.length === 0 ? (
-                    <EmptyState />
+                    <div className="bg-white rounded-xl p-16 text-center border border-slate-200 shadow-sm">
+                        <div className="text-5xl mb-4">🎫</div>
+                        <h3 className="text-xl font-bold text-slate-900 mb-2">No tickets yet</h3>
+                        <p className="text-slate-500 mb-6">You haven't booked any events.</p>
+                        <Link to="/" className="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-lg transition-colors">
+                            Find Events
+                        </Link>
+                    </div>
                 ) : (
                     <div className="space-y-4">
-                        {bookings.map((b) => (
-                            <BookingCard key={b.id} booking={b} onCancel={handleCancel} />
-                        ))}
+                        {bookings.map((booking) => {
+                            const isConfirmed = booking.status === "confirmed";
+                            return (
+                                <div key={booking.id} className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex">
+                                    {/* Left Color Strip */}
+                                    <div className={`w-2 sm:w-3 shrink-0 ${isConfirmed ? "bg-emerald-500" : "bg-slate-300"}`} />
+
+                                    <div className="p-5 sm:p-6 flex-1 flex flex-col sm:flex-row justify-between gap-6">
+                                        <div className="flex-1">
+                                            <div className="flex items-center gap-3 mb-1.5">
+                                                <span className="text-xs font-bold uppercase tracking-widest text-slate-400">Order #{booking.id}</span>
+                                                <span className={`text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded ${isConfirmed ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+                                                    {booking.status}
+                                                </span>
+                                            </div>
+                                            <h3 className="text-lg font-bold text-slate-900 mb-2">{booking.event?.name}</h3>
+
+                                            <div className="text-sm text-slate-500 space-y-1">
+                                                <p>📍 {booking.event?.venue}</p>
+                                                {booking.event && (
+                                                    <p>📅 {new Date(booking.event.event_datetime).toLocaleDateString("en-IN", { weekday: 'short', day: "numeric", month: "short", year: "numeric" })}</p>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <div className="flex sm:flex-col items-start sm:items-end justify-between sm:justify-center border-t sm:border-t-0 sm:border-l border-slate-100 pt-4 sm:pt-0 sm:pl-6 gap-4">
+                                            <div className="text-left sm:text-right">
+                                                <p className="text-xs text-slate-500 mb-0.5">{booking.tickets} Ticket(s)</p>
+                                                <p className="text-xl font-extrabold text-slate-900">₹{Number(booking.total_price).toLocaleString("en-IN")}</p>
+                                            </div>
+
+                                            {isConfirmed ? (
+                                                <button
+                                                    onClick={() => handleCancel(booking.id)}
+                                                    className="text-sm font-semibold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-4 py-2 rounded-lg transition-colors"
+                                                >
+                                                    Cancel Order
+                                                </button>
+                                            ) : (
+                                                <span className="text-sm font-medium text-slate-400 italic py-2">Cancelled</span>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })}
                     </div>
                 )}
             </div>
