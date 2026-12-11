@@ -67,6 +67,20 @@ def test_admin_can_create_event(client, admin_token):
     assert data["event_code"] == "ROCK2027"
     assert data["available_seats"] == 100
     assert data["total_seats"] == 100
+    
+def test_admin_can_delete_event(client, admin_token):
+    resp = client.post(
+        "/api/events",
+        json=valid_event_payload(event_code="DEL001"),
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    event_id = resp.json()["id"]
+
+    response = client.delete(
+        f"/api/events/{event_id}",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert response.status_code == 204
 
 
 def test_normal_user_cannot_create_event(client, normal_token):
@@ -77,7 +91,27 @@ def test_normal_user_cannot_create_event(client, normal_token):
     )
     assert response.status_code == 403
 
+def test_normal_user_cannot_delete_event(client, normal_token, admin_token):
+    resp = client.post(
+        "/api/events",
+        json=valid_event_payload(event_code="DEL002"),
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    event_id = resp.json()["id"]
 
+    response = client.delete(
+        f"/api/events/{event_id}",
+        headers={"Authorization": f"Bearer {normal_token}"},
+    )
+    assert response.status_code == 403
+    
+def test_delete_nonexistent_event_404(client, admin_token):
+    response = client.delete(
+        "/api/events/999999",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert response.status_code == 404
+    
 def test_duplicate_event_code_rejected(client, admin_token):
     client.post(
         "/api/events",
