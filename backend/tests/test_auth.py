@@ -72,13 +72,15 @@ def test_login_wrong_password_fails(client):
     assert response.status_code == 401
 
 def test_protected_route_requires_token(client):
-    response = client.get("/api/events")
+    # POST /api/events requires auth (admin); no token = 401
+    response = client.post("/api/events", json={})
     assert response.status_code == 401
 
 
 def test_protected_route_rejects_invalid_token(client):
-    response = client.get(
+    response = client.post(
         "/api/events",
+        json={},
         headers={"Authorization": "Bearer invalid.token.here"}
     )
     assert response.status_code == 401
