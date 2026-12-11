@@ -59,3 +59,13 @@ def search_events(db: Session, q: EventSearchQuery) -> list[Event]:
         query = query.filter(Event.event_datetime <= q.to_date)
 
     return query.order_by(Event.event_datetime.asc()).all()
+
+def add_seats(db: Session, event_id: int, seats: int) -> Event:
+    event = db.query(Event).filter(Event.id == event_id).with_for_update().first()
+    if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    event.total_seats += seats
+    event.available_seats += seats
+    db.commit()
+    db.refresh(event)
+    return event
