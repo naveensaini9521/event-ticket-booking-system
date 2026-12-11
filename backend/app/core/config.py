@@ -11,7 +11,7 @@ class Settings(BaseSettings):
 
     # Database
     DATABASE_URL: str
-    TEST_DATABASE_URL: str | None = None
+    TEST_DATABASE_URL: str
 
     # JWT authentication
     JWT_SECRET_KEY: str
