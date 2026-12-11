@@ -1,0 +1,21 @@
+from datetime import datetime
+from decimal import Decimal
+
+from pydantic import BaseModel, Field
+
+
+class BookingRequest(BaseModel):
+    tickets: int = Field(ge=1)
+
+
+class BookingResponse(BaseModel):
+    id: int
+    user_id: int
+    event_id: int
+    tickets: int
+    ticket_price: Decimal
+    total_price: Decimal
+    status: str
+    booked_at: datetime
+
+    model_config = {"from_attributes": True}
