@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { listEvents, searchEvents } from "../api/events";
 import { useAuth } from "../context/AuthContext";
 import BookModal from "../components/BookModal";
 
 const CATEGORIES = [
-    { key: "", label: "All", emoji: "🎫" },
+    { key: "", label: "All Events", emoji: "✨" },
     { key: "concert", label: "Concerts", emoji: "🎵" },
     { key: "conference", label: "Conferences", emoji: "🎤" },
     { key: "sports", label: "Sports", emoji: "⚽" },
@@ -21,79 +21,78 @@ const CATEGORY_GRADIENTS = {
 
 function EventCard({ event, onBook, user }) {
     const soldOut = event.available_seats === 0;
+    const isPast = new Date(event.event_datetime) < new Date();
+    const isDisabled = soldOut || isPast;
+
     const date = new Date(event.event_datetime);
     const gradient = CATEGORY_GRADIENTS[event.category] || "from-slate-600 to-slate-800";
     const seatPct = Math.round((event.available_seats / Math.max(event.total_seats, 1)) * 100);
 
     return (
-        <div className="group bg-white rounded-2xl shadow-sm hover:shadow-2xl transition-all duration-300 overflow-hidden flex flex-col border border-slate-100 hover:-translate-y-1">
-            <div className={`relative h-44 bg-gradient-to-br ${gradient} p-6 flex flex-col justify-between text-white overflow-hidden`}>
-                <div className="absolute -right-8 -top-8 w-32 h-32 bg-white/10 rounded-full" />
-                <div className="absolute -right-2 -bottom-6 w-20 h-20 bg-white/10 rounded-full" />
-                <div className="relative z-10 flex items-start justify-between">
-                    <span className="text-xs font-bold uppercase tracking-widest bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full">
+        <div className="group bg-white rounded-xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col border border-slate-200">
+            {/* Reduced header height from h-36 to h-28 */}
+            <div className={`relative h-28 bg-gradient-to-r ${gradient} p-4 flex flex-col justify-between text-white`}>
+                <div className="flex items-start justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider bg-black/20 backdrop-blur-md px-2.5 py-1 rounded-md">
                         {event.category}
                     </span>
-                    <div className="text-center bg-white/20 backdrop-blur-sm rounded-xl px-3 py-1.5">
-                        <div className="text-xs font-medium leading-none">
-                            {date.toLocaleString("en", { month: "short" }).toUpperCase()}
+                    <div className="text-center bg-white text-slate-900 rounded-lg px-2.5 py-1 shadow-sm">
+                        <div className="text-[10px] font-bold uppercase leading-none text-slate-500">
+                            {date.toLocaleString("en", { month: "short" })}
                         </div>
-                        <div className="text-lg font-extrabold leading-none mt-0.5">{date.getDate()}</div>
+                        <div className="text-base font-extrabold leading-none mt-0.5">{date.getDate()}</div>
                     </div>
                 </div>
-                <h3 className="relative z-10 text-xl font-bold leading-tight line-clamp-2">{event.name}</h3>
+                <h3 className="text-lg font-bold leading-tight line-clamp-1 mt-2">{event.name}</h3>
             </div>
 
-            <div className="p-5 flex-1 flex flex-col">
-                <div className="text-sm text-slate-600 space-y-1.5 mb-4">
-                    <p className="flex items-center gap-2">
+            <div className="p-4 flex-1 flex flex-col">
+                <div className="text-xs text-slate-600 space-y-1 mb-3">
+                    <p className="flex items-center gap-1.5 truncate">
                         <span className="text-slate-400">📍</span> {event.venue}
                     </p>
-                    <p className="flex items-center gap-2">
-                        <span className="text-slate-400">🕐</span>
-                        {date.toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" })}
+                    <p className="flex items-center gap-1.5">
+                        <span className="text-slate-400">🕐</span> {date.toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" })}
                     </p>
                 </div>
 
-                <div className="mb-4">
-                    <div className="flex justify-between text-xs text-slate-500 mb-1">
-                        <span>Seats available</span>
-                        <span className={soldOut ? "text-red-500 font-semibold" : "font-medium"}>
-                            {event.available_seats} / {event.total_seats}
-                        </span>
+                <div className="mb-3">
+                    <div className="flex justify-between text-[10px] uppercase font-semibold text-slate-500 mb-1">
+                        <span>Availability</span>
+                        <span className={soldOut ? "text-red-500" : "text-slate-700"}>{event.available_seats} left</span>
                     </div>
                     <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                         <div
-                            className={`h-full rounded-full transition-all ${soldOut ? "bg-red-400" : seatPct > 30 ? "bg-emerald-500" : "bg-amber-500"}`}
+                            className={`h-full rounded-full transition-all ${soldOut ? "bg-red-400" : seatPct > 30 ? "bg-emerald-500" : "bg-amber-400"}`}
                             style={{ width: `${seatPct}%` }}
                         />
                     </div>
                 </div>
 
-                <div className="mt-auto pt-4 border-t border-slate-100 flex items-center justify-between">
+                <div className="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between">
                     <div>
-                        <p className="text-xs text-slate-400 uppercase tracking-wide">From</p>
-                        <p className="text-xl font-extrabold text-slate-800">
+                        <p className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Price</p>
+                        <p className="text-lg font-extrabold text-slate-900">
                             ₹{Number(event.ticket_price).toLocaleString("en-IN")}
                         </p>
                     </div>
                     {user ? (
                         <button
                             onClick={() => onBook(event)}
-                            disabled={soldOut}
-                            className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${soldOut
+                            disabled={isDisabled}
+                            className={`px-4 py-1.5 rounded-lg text-sm font-bold transition-all ${isDisabled
                                     ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                                    : "bg-slate-900 hover:bg-slate-800 text-white shadow-md hover:shadow-lg"
+                                    : "bg-slate-900 hover:bg-slate-800 text-white shadow-md active:scale-95"
                                 }`}
                         >
-                            {soldOut ? "Sold Out" : "Book Now"}
+                            {soldOut ? "Sold Out" : isPast ? "Started" : "Book"}
                         </button>
                     ) : (
                         <Link
                             to="/login"
-                            className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors"
+                            className="px-4 py-1.5 rounded-lg text-sm font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 transition-colors"
                         >
-                            Login to Book
+                            Login
                         </Link>
                     )}
                 </div>
@@ -110,6 +109,7 @@ export default function HomePage() {
     const [category, setCategory] = useState("");
     const [query, setQuery] = useState("");
     const { user } = useAuth();
+    const navigate = useNavigate();
 
     const fetchEvents = (params = {}) => {
         setLoading(true);
@@ -155,174 +155,171 @@ export default function HomePage() {
     return (
         <div className="bg-slate-50 min-h-screen">
             {toast && (
-                <div className="fixed top-20 right-4 bg-emerald-600 text-white px-6 py-3 rounded-xl shadow-2xl z-50 animate-fadeIn font-medium">
-                    {toast}
+                <div className="fixed top-20 right-4 bg-slate-900 text-white px-6 py-3 rounded-xl shadow-2xl z-50 animate-fadeIn font-medium flex items-center gap-2 border border-emerald-500/50">
+                    <span className="text-emerald-400 text-lg">✓</span> {toast}
                 </div>
             )}
 
-            {/* HERO */}
-            <section className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white">
-                <div className="absolute inset-0 opacity-30">
-                    <div className="absolute top-0 left-1/4 w-72 h-72 bg-emerald-500 rounded-full filter blur-3xl" />
-                    <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-cyan-500 rounded-full filter blur-3xl" />
-                </div>
+            {/* PUBLIC HERO (Compact) */}
+            {!user && (
+                <section className="relative bg-slate-900 pt-10 pb-12 px-4 overflow-hidden">
+                    <div className="absolute inset-0">
+                        <div className="absolute -top-40 -right-40 w-96 h-96 bg-emerald-500 rounded-full mix-blend-screen filter blur-[100px] opacity-30"></div>
+                        <div className="absolute top-20 -left-40 w-96 h-96 bg-cyan-500 rounded-full mix-blend-screen filter blur-[100px] opacity-20"></div>
+                    </div>
 
-                <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28">
-                    <div className="max-w-3xl">
-                        <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-4 py-1.5 text-sm font-medium mb-6">
-                            <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-                            Live events near you
-                        </div>
-                        <h1 className="text-4xl md:text-6xl font-extrabold leading-tight mb-4">
-                            Find your next
-                            <span className="bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent"> unforgettable </span>
+                    <div className="relative max-w-4xl mx-auto text-center z-10">
+                        <h1 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight mb-3">
+                            Find your next{" "}
+                            <span className="bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
+                                unforgettable
+                            </span>{" "}
                             experience
                         </h1>
-                        <p className="text-lg md:text-xl text-slate-300 mb-8 max-w-2xl">
-                            Concerts, conferences, sports, and theatre — book in seconds, cancel with ease.
+                        <p className="text-sm text-slate-300 mb-6 max-w-xl mx-auto">
+                            Book tickets for the best concerts, conferences, and sports in your city. Fast, secure, and hassle-free.
                         </p>
 
-                        <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3 max-w-xl">
-                            <div className="relative flex-1">
-                                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
-                                <input
-                                    value={query}
-                                    onChange={(e) => setQuery(e.target.value)}
-                                    placeholder="Search events, artists, venues..."
-                                    className="w-full pl-11 pr-4 py-3.5 rounded-xl bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 shadow-lg"
-                                />
-                            </div>
-                            <button
-                                type="submit"
-                                className="px-8 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold shadow-lg shadow-emerald-500/30 transition-all"
+                        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-6">
+                            <Link
+                                to="/register"
+                                className="bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold px-6 py-2.5 rounded-xl shadow-lg shadow-emerald-500/30 transition-all hover:scale-105 w-full sm:w-auto text-sm"
                             >
-                                Search
-                            </button>
-                        </form>
-
-                        {!user && (
-                            <p className="mt-6 text-sm text-slate-400">
-                                New here?{" "}
-                                <Link to="/register" className="text-emerald-400 hover:text-emerald-300 font-semibold underline-offset-4 hover:underline">
-                                    Create a free account
-                                </Link>{" "}
-                                and start booking.
-                            </p>
-                        )}
-                    </div>
-                </div>
-            </section>
-
-            {/* CATEGORY CHIPS */}
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-10">
-                <div className="bg-white rounded-2xl shadow-xl p-3 flex flex-wrap items-center gap-2">
-                    {CATEGORIES.map((c) => {
-                        const active = category === c.key;
-                        return (
-                            <button
-                                key={c.key}
-                                onClick={() => handleCategory(c.key)}
-                                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${active
-                                        ? "bg-slate-900 text-white shadow-md"
-                                        : "bg-slate-50 text-slate-600 hover:bg-slate-100"
-                                    }`}
+                                Get Started for Free
+                            </Link>
+                            <Link
+                                to="/login"
+                                className="bg-white/10 hover:bg-white/20 text-white font-bold px-6 py-2.5 rounded-xl backdrop-blur-md border border-white/10 transition-all w-full sm:w-auto text-sm"
                             >
-                                <span>{c.emoji}</span>
-                                {c.label}
-                            </button>
-                        );
-                    })}
-                </div>
-            </section>
-
-            {/* STATS */}
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 grid grid-cols-3 gap-4">
-                {[
-                    { label: "Live events", value: stats.count, icon: "🎟️" },
-                    { label: "Seats open", value: stats.seats.toLocaleString(), icon: "💺" },
-                    { label: "Instant booking", value: "24/7", icon: "⚡" },
-                ].map((s) => (
-                    <div key={s.label} className="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
-                        <div className="text-2xl mb-1">{s.icon}</div>
-                        <div className="text-2xl font-extrabold text-slate-800">{s.value}</div>
-                        <div className="text-xs text-slate-500 uppercase tracking-wide">{s.label}</div>
-                    </div>
-                ))}
-            </section>
-
-            {/* GRID */}
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-                <div className="flex items-end justify-between mb-8">
-                    <div>
-                        <h2 className="text-3xl font-extrabold text-slate-800">
-                            {category ? `${CATEGORIES.find(c => c.key === category)?.label}` : "Upcoming Events"}
-                        </h2>
-                        <p className="text-slate-500 mt-1">
-                            {loading ? "Loading..." : `${events.length} event${events.length === 1 ? "" : "s"} found`}
-                        </p>
-                    </div>
-                </div>
-
-                {loading ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {[...Array(3)].map((_, i) => (
-                            <div key={i} className="bg-white rounded-2xl shadow-sm overflow-hidden animate-pulse">
-                                <div className="h-44 bg-slate-200" />
-                                <div className="p-5 space-y-3">
-                                    <div className="h-4 bg-slate-200 rounded w-3/4" />
-                                    <div className="h-3 bg-slate-200 rounded w-1/2" />
-                                    <div className="h-10 bg-slate-200 rounded" />
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                ) : events.length === 0 ? (
-                    <div className="bg-white rounded-2xl shadow-sm p-16 text-center">
-                        <div className="text-6xl mb-4">🎭</div>
-                        <h3 className="text-xl font-bold text-slate-800 mb-2">No events found</h3>
-                        <p className="text-slate-500 mb-6">Try a different category or search term.</p>
-                        <button
-                            onClick={() => { setCategory(""); setQuery(""); fetchEvents(); }}
-                            className="bg-slate-900 hover:bg-slate-800 text-white px-6 py-2.5 rounded-xl font-semibold"
-                        >
-                            Show all events
-                        </button>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {events.map((event) => (
-                            <EventCard key={event.id} event={event} onBook={setSelectedEvent} user={user} />
-                        ))}
-                    </div>
-                )}
-            </section>
-
-            {/* FOOTER */}
-            <footer className="bg-slate-900 text-slate-400 py-12 mt-10">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-8">
-                    <div>
-                        <div className="flex items-center gap-2 mb-3">
-                            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center font-extrabold text-slate-900">E</div>
-                            <span className="text-white font-extrabold text-lg">EventBook</span>
+                                Sign In
+                            </Link>
                         </div>
-                        <p className="text-sm">Book unforgettable experiences in seconds.</p>
                     </div>
+                </section>
+            )}
+
+            {/* LOGGED IN HEADER */}
+            {user && (
+                <div className="bg-white border-b border-slate-200">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+                                Explore Events
+                            </h1>
+                            <p className="text-sm text-slate-500 mt-1">
+                                Browse and book the best events near you.
+                            </p>
+                        </div>
+                        <div className="flex gap-2">
+                            <button onClick={() => navigate("/dashboard")} className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-4 py-2 rounded-lg text-sm transition-colors">
+                                Dashboard
+                            </button>
+                            <button onClick={() => navigate("/bookings")} className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-lg text-sm transition-colors">
+                                My Bookings
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* MAIN LAYOUT (Sidebar + Grid) */}
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col lg:flex-row gap-6">
+
+                {/* SIDEBAR */}
+                <div className="w-full lg:w-56 flex-shrink-0 space-y-5">
                     <div>
-                        <h4 className="text-white font-bold mb-3 text-sm uppercase tracking-wide">Product</h4>
-                        <ul className="space-y-2 text-sm">
-                            <li><Link to="/" className="hover:text-white">Events</Link></li>
-                            <li><Link to="/bookings" className="hover:text-white">My Bookings</Link></li>
+                        <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">Search</h3>
+                        <form onSubmit={handleSearch} className="relative">
+                            <input
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                                placeholder="Search events..."
+                                className="w-full pl-8 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                            />
+                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+                        </form>
+                    </div>
+
+                    <div>
+                        <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">Categories</h3>
+                        <ul className="space-y-0.5">
+                            {CATEGORIES.map((c) => {
+                                const active = category === c.key;
+                                return (
+                                    <li key={c.key}>
+                                        <button
+                                            onClick={() => handleCategory(c.key)}
+                                            className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${active ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-100"
+                                                }`}
+                                        >
+                                            <span className="flex items-center gap-2">
+                                                <span>{c.emoji}</span> {c.label}
+                                            </span>
+                                            {active && <span className="text-blue-600">✓</span>}
+                                        </button>
+                                    </li>
+                                );
+                            })}
                         </ul>
                     </div>
-                    <div>
-                        <h4 className="text-white font-bold mb-3 text-sm uppercase tracking-wide">Built with</h4>
-                        <p className="text-sm">FastAPI · PostgreSQL · React · Tailwind</p>
+
+                    <div className="bg-slate-100 rounded-xl p-3 border border-slate-200">
+                        <h3 className="text-[10px] font-bold text-slate-900 uppercase tracking-wider mb-1.5">Live Stats</h3>
+                        <div className="space-y-1">
+                            <div className="flex justify-between items-center text-xs">
+                                <span className="text-slate-500">Events</span>
+                                <span className="font-bold text-slate-900">{stats.count}</span>
+                            </div>
+                            <div className="flex justify-between items-center text-xs">
+                                <span className="text-slate-500">Seats open</span>
+                                <span className="font-bold text-slate-900">{stats.seats.toLocaleString()}</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 pt-6 border-t border-slate-800 text-xs text-center">
-                    © {new Date().getFullYear()} EventBook. Built for the Incubyte TDD Kata.
+
+                {/* GRID */}
+                <div className="flex-1">
+                    <div className="flex items-center justify-between mb-3">
+                        <p className="text-sm text-slate-500 font-medium">
+                            Showing <strong className="text-slate-900">{events.length}</strong> {events.length === 1 ? 'result' : 'results'}
+                        </p>
+                    </div>
+
+                    {loading ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                            {[...Array(6)].map((_, i) => (
+                                <div key={i} className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden animate-pulse">
+                                    <div className="h-28 bg-slate-200" />
+                                    <div className="p-4 space-y-3">
+                                        <div className="h-4 bg-slate-200 rounded w-3/4" />
+                                        <div className="h-3 bg-slate-200 rounded w-1/2" />
+                                        <div className="h-10 bg-slate-200 rounded" />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : events.length === 0 ? (
+                        <div className="bg-white rounded-xl p-12 text-center border border-slate-200 shadow-sm mt-2">
+                            <div className="text-4xl mb-3">🎭</div>
+                            <h3 className="text-lg font-bold text-slate-800 mb-2">No events found</h3>
+                            <p className="text-slate-500 text-sm mb-5">Try changing your filters or search term.</p>
+                            <button
+                                onClick={() => { setCategory(""); setQuery(""); fetchEvents(); }}
+                                className="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2 rounded-lg text-sm font-semibold transition-colors"
+                            >
+                                Clear Filters
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                            {events.map((event) => (
+                                <EventCard key={event.id} event={event} onBook={setSelectedEvent} user={user} />
+                            ))}
+                        </div>
+                    )}
                 </div>
-            </footer>
+            </div>
 
             {selectedEvent && (
                 <BookModal
