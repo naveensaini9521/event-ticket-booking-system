@@ -19,3 +19,8 @@ class BookingResponse(BaseModel):
     booked_at: datetime
 
     model_config = {"from_attributes": True}
+    
+class BookingCancelResponse(BaseModel):
+    id: int
+    status: str
+    seats_restored: int
