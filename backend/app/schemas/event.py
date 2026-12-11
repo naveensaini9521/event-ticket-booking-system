@@ -42,3 +42,12 @@ class EventSearchQuery(BaseModel):
     max_price: Decimal | None = None
     from_date: datetime | None = None
     to_date: datetime | None = None
+    
+class EventUpdateRequest(BaseModel):
+    event_code: str | None = None
+    name: str | None = None
+    venue: str | None = None
+    category: Category | None = None
+    event_datetime: datetime | None = None
+    ticket_price: Decimal | None = None
+    total_seats: int | None = None
