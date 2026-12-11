@@ -100,3 +100,82 @@ def test_invalid_category_rejected(client, admin_token):
         headers={"Authorization": f"Bearer {admin_token}"}
     )
     assert response.status_code == 422
+    
+def test_list_events_returns_upcoming_only(client, admin_token):
+    # Past event (should NOT be returned)
+    client.post(
+        "/api/events",
+        json=valid_event_payload(
+            event_code="PAST001",
+            event_datetime="2020-01-01T10:00:00Z"
+        ),
+        headers={"Authorization": f"Bearer {admin_token}"}
+    )
+    # Future event (SHOULD be returned)
+    client.post(
+        "/api/events",
+        json=valid_event_payload(
+            event_code="FUTURE001",
+            event_datetime="2027-06-15T18:00:00Z"
+        ),
+        headers={"Authorization": f"Bearer {admin_token}"}
+    )
+    response = client.get("/api/events")
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]["event_code"] == "FUTURE001"
+
+
+def test_search_events_by_name(client, admin_token):
+    client.post(
+        "/api/events",
+        json=valid_event_payload(event_code="JAZZ01", name="Jazz Night"),
+        headers={"Authorization": f"Bearer {admin_token}"}
+    )
+    client.post(
+        "/api/events",
+        json=valid_event_payload(event_code="ROCK01", name="Rock Concert"),
+        headers={"Authorization": f"Bearer {admin_token}"}
+    )
+    response = client.get("/api/events/search?name=jazz")
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]["event_code"] == "JAZZ01"
+
+
+def test_search_events_by_category(client, admin_token):
+    client.post(
+        "/api/events",
+        json=valid_event_payload(event_code="CAT01", category="concert"),
+        headers={"Authorization": f"Bearer {admin_token}"}
+    )
+    client.post(
+        "/api/events",
+        json=valid_event_payload(event_code="CAT02", category="sports"),
+        headers={"Authorization": f"Bearer {admin_token}"}
+    )
+    response = client.get("/api/events/search?category=sports")
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]["event_code"] == "CAT02"
+
+
+def test_search_events_by_price_range(client, admin_token):
+    client.post(
+        "/api/events",
+        json=valid_event_payload(event_code="CHEAP01", ticket_price=100),
+        headers={"Authorization": f"Bearer {admin_token}"}
+    )
+    client.post(
+        "/api/events",
+        json=valid_event_payload(event_code="EXPENSIVE01", ticket_price=5000),
+        headers={"Authorization": f"Bearer {admin_token}"}
+    )
+    response = client.get("/api/events/search?min_price=500&max_price=6000")
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]["event_code"] == "EXPENSIVE01"
