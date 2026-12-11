@@ -44,10 +44,10 @@ class EventSearchQuery(BaseModel):
     to_date: datetime | None = None
     
 class EventUpdateRequest(BaseModel):
-    event_code: str | None = None
-    name: str | None = None
-    venue: str | None = None
+    event_code: str | None = Field(default=None, min_length=1, max_length=50)
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    venue: str | None = Field(default=None, min_length=1, max_length=200)
     category: Category | None = None
     event_datetime: datetime | None = None
-    ticket_price: Decimal | None = None
-    total_seats: int | None = None
+    ticket_price: Decimal | None = Field(default=None, gt=0)
+    total_seats: int | None = Field(default=None, ge=1)
