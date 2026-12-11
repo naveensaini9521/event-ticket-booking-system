@@ -30,3 +30,12 @@ class EventResponse(BaseModel):
     available_seats: int
 
     model_config = {"from_attributes": True}
+    
+class EventSearchQuery(BaseModel):
+    name: str | None = None
+    venue: str | None = None
+    category: Category | None = None
+    min_price: Decimal | None = None
+    max_price: Decimal | None = None
+    from_date: datetime | None = None
+    to_date: datetime | None = None
