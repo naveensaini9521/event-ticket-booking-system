@@ -7,6 +7,13 @@ from pydantic import BaseModel, Field
 class BookingRequest(BaseModel):
     tickets: int = Field(ge=1)
 
+class BookingEventSummary(BaseModel):
+    id: int
+    name: str
+    venue: str
+    event_datetime: datetime
+
+    model_config = {"from_attributes": True}
 
 class BookingResponse(BaseModel):
     id: int
@@ -17,6 +24,8 @@ class BookingResponse(BaseModel):
     total_price: Decimal
     status: str
     booked_at: datetime
+    event: BookingEventSummary | None = None
+
 
     model_config = {"from_attributes": True}
     
