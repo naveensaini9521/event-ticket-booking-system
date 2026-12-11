@@ -10,6 +10,9 @@ from alembic import context
 sys.path.append(str(Path(__file__).resolve().parents[1]))
 
 from app.db.base import Base
+from app.models.user import User
+from app.models.event import Event
+from app.models.booking import Booking
 from app.core.config import settings
 
 config = context.config
