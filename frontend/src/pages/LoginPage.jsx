@@ -16,7 +16,17 @@ export default function LoginPage() {
         setLoading(true);
         try {
             await login(email, password);
-            navigate("/");
+
+            // The 'login' function in AuthContext stores the user in state/localStorage.
+            // We can read it directly from localStorage to determine where to route.
+            const storedUser = JSON.parse(localStorage.getItem("user"));
+
+            if (storedUser?.role === "admin") {
+                navigate("/admin");
+            } else {
+                navigate("/dashboard");
+            }
+
         } catch (err) {
             setError(err.response?.data?.detail || "Login failed. Please try again.");
         } finally {
