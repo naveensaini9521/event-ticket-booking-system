@@ -1,9 +1,10 @@
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from datetime import datetime, timezone
 
 from app.models.event import Event
-from app.schemas.event import EventCreateRequest, EventSearchQuery
+from app.schemas.event import EventCreateRequest, EventSearchQuery, EventUpdateRequest
 
 
 def create_event(db: Session, payload: EventCreateRequest) -> Event:
@@ -69,3 +70,57 @@ def add_seats(db: Session, event_id: int, seats: int) -> Event:
     db.commit()
     db.refresh(event)
     return event
+
+def update_event(db: Session, event_id: int, payload: EventUpdateRequest) -> Event:
+    event = db.query(Event).filter(Event.id == event_id).with_for_update().first()
+    if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    # Unique-code check (exclude self)
+    if payload.event_code and payload.event_code != event.event_code:
+        clash = (
+            db.query(Event)
+            .filter(Event.event_code == payload.event_code, Event.id != event_id)
+            .first()
+        )
+        if clash:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Event code '{payload.event_code}' already exists",
+            )
+
+    # Adjust seats if total_seats changes
+    if payload.total_seats is not None:
+        booked = event.total_seats - event.available_seats
+        if payload.total_seats < booked:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Cannot reduce total seats below {booked} already booked",
+            )
+        diff = payload.total_seats - event.total_seats
+        event.total_seats = payload.total_seats
+        event.available_seats += diff
+
+    for field in ("event_code", "name", "venue", "category", "event_datetime", "ticket_price"):
+        value = getattr(payload, field)
+        if value is not None:
+            setattr(event, field, value)
+
+    db.commit()
+    db.refresh(event)
+    return event
+
+def delete_event(db: Session, event_id: int) -> None:
+    event = db.query(Event).filter(Event.id == event_id).first()
+    if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    try:
+        db.delete(event)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Cannot delete event with existing bookings",
+        )
