@@ -149,3 +149,235 @@ def test_booking_unauthenticated_rejected(client, event):
         json={"tickets": 1},
     )
     assert response.status_code == 401
+    
+def test_user_sees_only_own_bookings(client, user_token, admin_token):
+    # Admin creates an event
+    future = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+    event = client.post(
+        "/api/events",
+        json={
+            "event_code": "OWN001",
+            "name": "Own Event",
+            "venue": "Venue",
+            "category": "concert",
+            "event_datetime": future,
+            "ticket_price": 500.0,
+            "total_seats": 10,
+        },
+        headers={"Authorization": f"Bearer {admin_token}"},
+    ).json()
+
+    # User 1 books
+    client.post(
+        f"/api/events/{event['id']}/book",
+        json={"tickets": 2},
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+
+    # Register user 2 and book
+    client.post(
+        "/api/auth/register",
+        json={"name": "U2", "email": "u2@example.com", "password": "strongpassword123"},
+    )
+    u2_token = client.post(
+        "/api/auth/login",
+        json={"email": "u2@example.com", "password": "strongpassword123"},
+    ).json()["access_token"]
+    client.post(
+        f"/api/events/{event['id']}/book",
+        json={"tickets": 1},
+        headers={"Authorization": f"Bearer {u2_token}"},
+    )
+
+    # User 1 should only see their own booking
+    response = client.get(
+        "/api/bookings/me",
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]["tickets"] == 2
+
+
+def test_cancel_booking_success(client, user_token, event):
+    booking = client.post(
+        f"/api/events/{event['id']}/book",
+        json={"tickets": 3},
+        headers={"Authorization": f"Bearer {user_token}"},
+    ).json()
+
+    response = client.post(
+        f"/api/bookings/{booking['id']}/cancel",
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "cancelled"
+
+
+def test_cancel_restores_seats(client, user_token, event):
+    booking = client.post(
+        f"/api/events/{event['id']}/book",
+        json={"tickets": 3},
+        headers={"Authorization": f"Bearer {user_token}"},
+    ).json()
+
+    client.post(
+        f"/api/bookings/{booking['id']}/cancel",
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+
+    resp = client.get("/api/events")
+    updated = next(e for e in resp.json() if e["id"] == event["id"])
+    assert updated["available_seats"] == 100
+
+
+def test_cancel_twice_rejected(client, user_token, event):
+    booking = client.post(
+        f"/api/events/{event['id']}/book",
+        json={"tickets": 1},
+        headers={"Authorization": f"Bearer {user_token}"},
+    ).json()
+
+    client.post(
+        f"/api/bookings/{booking['id']}/cancel",
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+    response = client.post(
+        f"/api/bookings/{booking['id']}/cancel",
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+    assert response.status_code == 400
+
+
+def test_cancel_other_users_booking_forbidden(client, user_token, event, admin_token):
+    # Admin books (admin can also book)
+    admin_booking = client.post(
+        f"/api/events/{event['id']}/book",
+        json={"tickets": 1},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    ).json()
+
+    # Regular user tries to cancel admin's booking
+    response = client.post(
+        f"/api/bookings/{admin_booking['id']}/cancel",
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+    assert response.status_code == 403
+    
+def test_user_sees_only_own_bookings(client, user_token, admin_token):
+    # Admin creates an event
+    future = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+    event = client.post(
+        "/api/events",
+        json={
+            "event_code": "OWN001",
+            "name": "Own Event",
+            "venue": "Venue",
+            "category": "concert",
+            "event_datetime": future,
+            "ticket_price": 500.0,
+            "total_seats": 10,
+        },
+        headers={"Authorization": f"Bearer {admin_token}"},
+    ).json()
+
+    # User 1 books
+    client.post(
+        f"/api/events/{event['id']}/book",
+        json={"tickets": 2},
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+
+    # Register user 2 and book
+    client.post(
+        "/api/auth/register",
+        json={"name": "U2", "email": "u2@example.com", "password": "strongpassword123"},
+    )
+    u2_token = client.post(
+        "/api/auth/login",
+        json={"email": "u2@example.com", "password": "strongpassword123"},
+    ).json()["access_token"]
+    client.post(
+        f"/api/events/{event['id']}/book",
+        json={"tickets": 1},
+        headers={"Authorization": f"Bearer {u2_token}"},
+    )
+
+    # User 1 should only see their own booking
+    response = client.get(
+        "/api/bookings/me",
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]["tickets"] == 2
+
+
+def test_cancel_booking_success(client, user_token, event):
+    booking = client.post(
+        f"/api/events/{event['id']}/book",
+        json={"tickets": 3},
+        headers={"Authorization": f"Bearer {user_token}"},
+    ).json()
+
+    response = client.post(
+        f"/api/bookings/{booking['id']}/cancel",
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "cancelled"
+
+
+def test_cancel_restores_seats(client, user_token, event):
+    booking = client.post(
+        f"/api/events/{event['id']}/book",
+        json={"tickets": 3},
+        headers={"Authorization": f"Bearer {user_token}"},
+    ).json()
+
+    client.post(
+        f"/api/bookings/{booking['id']}/cancel",
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+
+    resp = client.get("/api/events")
+    updated = next(e for e in resp.json() if e["id"] == event["id"])
+    assert updated["available_seats"] == 100
+
+
+def test_cancel_twice_rejected(client, user_token, event):
+    booking = client.post(
+        f"/api/events/{event['id']}/book",
+        json={"tickets": 1},
+        headers={"Authorization": f"Bearer {user_token}"},
+    ).json()
+
+    client.post(
+        f"/api/bookings/{booking['id']}/cancel",
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+    response = client.post(
+        f"/api/bookings/{booking['id']}/cancel",
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+    assert response.status_code == 400
+
+
+def test_cancel_other_users_booking_forbidden(client, user_token, event, admin_token):
+    # Admin books (admin can also book)
+    admin_booking = client.post(
+        f"/api/events/{event['id']}/book",
+        json={"tickets": 1},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    ).json()
+
+    # Regular user tries to cancel admin's booking
+    response = client.post(
+        f"/api/bookings/{admin_booking['id']}/cancel",
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+    assert response.status_code == 403
