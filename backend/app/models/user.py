@@ -17,7 +17,7 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
     # Relationships
-    bookings: Mapped[list["Booking"]] = relationship( 
+    bookings: Mapped[list["Booking"]] = relationship(  
         back_populates="user",
         cascade="all, delete-orphan",
         passive_deletes=False,
