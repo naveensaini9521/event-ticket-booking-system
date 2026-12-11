@@ -240,3 +240,82 @@ def test_add_seats_requires_admin(client, normal_token):
         headers={"Authorization": f"Bearer {normal_token}"},
     )
     assert response.status_code == 403
+    
+def test_admin_can_update_event(client, admin_token):
+    resp = client.post(
+        "/api/events",
+        json=valid_event_payload(event_code="UPD001"),
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    event_id = resp.json()["id"]
+
+    response = client.put(
+        f"/api/events/{event_id}",
+        json={"name": "Updated Name", "venue": "Updated Venue"},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["name"] == "Updated Name"
+    assert data["venue"] == "Updated Venue"
+    assert data["event_code"] == "UPD001"  # unchanged
+
+
+def test_update_to_existing_event_code_rejected(client, admin_token):
+    e1 = client.post(
+        "/api/events",
+        json=valid_event_payload(event_code="UPDUQ01"),
+        headers={"Authorization": f"Bearer {admin_token}"},
+    ).json()
+    client.post(
+        "/api/events",
+        json=valid_event_payload(event_code="UPDUQ02"),
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+
+    response = client.put(
+        f"/api/events/{e1['id']}",
+        json={"event_code": "UPDUQ02"},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert response.status_code == 409
+
+
+def test_update_with_same_code_allowed(client, admin_token):
+    e = client.post(
+        "/api/events",
+        json=valid_event_payload(event_code="SELFCODE"),
+        headers={"Authorization": f"Bearer {admin_token}"},
+    ).json()
+
+    # Updating its own code to itself should be fine
+    response = client.put(
+        f"/api/events/{e['id']}",
+        json={"event_code": "SELFCODE", "name": "Renamed"},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert response.status_code == 200
+
+
+def test_normal_user_cannot_update_event(client, normal_token, admin_token):
+    e = client.post(
+        "/api/events",
+        json=valid_event_payload(event_code="UPDNOADMIN"),
+        headers={"Authorization": f"Bearer {admin_token}"},
+    ).json()
+
+    response = client.put(
+        f"/api/events/{e['id']}",
+        json={"name": "Hacked"},
+        headers={"Authorization": f"Bearer {normal_token}"},
+    )
+    assert response.status_code == 403
+
+
+def test_update_nonexistent_event_404(client, admin_token):
+    response = client.put(
+        "/api/events/999999",
+        json={"name": "Ghost"},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert response.status_code == 404
