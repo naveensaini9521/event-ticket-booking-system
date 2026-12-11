@@ -53,3 +53,40 @@ def book_tickets(
     db.commit()
     db.refresh(booking)
     return booking
+
+def list_user_bookings(db: Session, user: User) -> list[Booking]:
+    return (
+        db.query(Booking)
+        .filter(Booking.user_id == user.id)
+        .order_by(Booking.booked_at.desc())
+        .all()
+    )
+
+
+def cancel_booking(db: Session, booking_id: int, user: User) -> Booking:
+    booking = (
+        db.query(Booking)
+        .filter(Booking.id == booking_id)
+        .with_for_update()
+        .first()
+    )
+    if booking is None:
+        raise HTTPException(status_code=404, detail="Booking not found")
+
+    if booking.user_id != user.id:
+        raise HTTPException(status_code=403, detail="Not your booking")
+
+    if booking.status == "cancelled":
+        raise HTTPException(status_code=400, detail="Booking already cancelled")
+
+    event = db.query(Event).filter(Event.id == booking.event_id).with_for_update().first()
+    if event.event_datetime <= datetime.now(timezone.utc):
+        raise HTTPException(status_code=400, detail="Cannot cancel a past event")
+
+    booking.status = "cancelled"
+    booking.cancelled_at = datetime.now(timezone.utc)
+    event.available_seats += booking.tickets
+
+    db.commit()
+    db.refresh(booking)
+    return booking
