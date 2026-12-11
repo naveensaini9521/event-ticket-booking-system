@@ -26,3 +26,47 @@ def test_register_duplicate_email_fails(client):
     response = client.post("/api/auth/register", json=payload)
     assert response.status_code == 400
     assert "already registered" in response.json()["detail"].lower()
+    
+def test_login_success(client):
+    client.post(
+        "/api/auth/register",
+        json={
+            "name": "Login User",
+            "email": "login@example.com",
+            "password": "strongpassword123"
+        }
+    )
+    
+    response = client.post(
+        "/api/auth/login",
+        json={
+            "email": "login@example.com",
+            "password": "strongpassword123"
+        }
+    )
+    
+    assert response.status_code == 200
+    data = response.json()
+    assert "access_token" in data
+    assert data["token_type"] == "bearer"
+
+
+def test_login_wrong_password_fails(client):
+    client.post(
+        "/api/auth/register",
+        json={
+            "name": "Login User",
+            "email": "wrongpass@example.com",
+            "password": "strongpassword123"
+        }
+    )
+    
+    response = client.post(
+        "/api/auth/login",
+        json={
+            "email": "wrongpass@example.com",
+            "password": "wrongpassword"
+        }
+    )
+    
+    assert response.status_code == 401
