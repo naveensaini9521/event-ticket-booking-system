@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.models.booking import Booking
 from app.models.event import Event
@@ -57,6 +57,7 @@ def book_tickets(
 def list_user_bookings(db: Session, user: User) -> list[Booking]:
     return (
         db.query(Booking)
+        .options(joinedload(Booking.event))
         .filter(Booking.user_id == user.id)
         .order_by(Booking.booked_at.desc())
         .all()
