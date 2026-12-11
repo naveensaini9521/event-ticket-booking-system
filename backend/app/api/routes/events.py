@@ -13,12 +13,14 @@ from app.schemas.event import (
     EventCreateRequest,
     EventResponse,
     EventSearchQuery,
+    AddSeatsRequest,
 )
 from app.services.event_service import (
     create_event,
     list_upcoming_events,
     search_events,
 )
+from app.services.event_service import add_seats as add_seats_service
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -58,3 +60,12 @@ def search(
         to_date=to_date,
     )
     return search_events(db, q)
+
+@router.post("/{event_id}/add-seats", response_model=EventResponse)
+def add_seats_endpoint(
+    event_id: int,
+    payload: AddSeatsRequest,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
+):
+    return add_seats_service(db, event_id, payload.seats)
