@@ -1,5 +1,5 @@
 import client from "./client";
 
-export const register = (data) => client.post("/api/auth/register", data);
-export const login = (data) => client.post("/api/auth/login", data);
-export const me = () => client.get("/api/auth/me");
+export const register = (data) => client.post("/auth/register", data);
+export const login = (data) => client.post("/auth/login", data);
+export const me = () => client.get("/auth/me");

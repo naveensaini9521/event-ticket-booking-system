@@ -1,7 +1,13 @@
 import axios from "axios";
 
+// 1. Define the baseURL outside the object
+const baseURL = import.meta.env.VITE_API_URL
+    ? `${import.meta.env.VITE_API_URL}/api`
+    : "/api";
+
+// 2. Pass the variable into the axios.create object
 const client = axios.create({
-    baseURL: import.meta.env.VITE_API_URL || "http://localhost:8000",
+    baseURL: baseURL,
 });
 
 client.interceptors.request.use((config) => {
