@@ -33,3 +33,58 @@ def login_user(db: Session, payload: LoginRequest) -> str:
             headers={"WWW-Authenticate": "Bearer"},
         )
     return create_access_token(subject=user.id)
+
+def test_protected_route_requires_token(client):
+    response = client.get("/api/events")
+    assert response.status_code == 401
+
+
+def test_protected_route_rejects_invalid_token(client):
+    response = client.get(
+        "/api/events",
+        headers={"Authorization": "Bearer invalid.token.here"}
+    )
+    assert response.status_code == 401
+
+
+def test_protected_route_accepts_valid_token(client):
+    client.post(
+        "/api/auth/register",
+        json={
+            "name": "Auth User",
+            "email": "authuser@example.com",
+            "password": "strongpassword123"
+        }
+    )
+    login = client.post(
+        "/api/auth/login",
+        json={"email": "authuser@example.com", "password": "strongpassword123"}
+    )
+    token = login.json()["access_token"]
+
+    response = client.get(
+        "/api/auth/me",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 200
+    assert response.json()["email"] == "authuser@example.com"
+    client.post(
+        "/api/auth/register",
+        json={
+            "name": "Auth User",
+            "email": "authuser@example.com",
+            "password": "strongpassword123"
+        }
+    )
+    login = client.post(
+        "/api/auth/login",
+        json={"email": "authuser@example.com", "password": "strongpassword123"}
+    )
+    token = login.json()["access_token"]
+
+    response = client.get(
+        "/api/auth/me",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 200
+    assert response.json()["email"] == "authuser@example.com"
