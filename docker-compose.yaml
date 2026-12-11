@@ -3,10 +3,6 @@ services:
     image: postgres:16
     container_name: event-booking-db
     restart: unless-stopped
-
-    env_file:
-      - ./backend/.env
-
     environment:
       POSTGRES_USER: event_user
       POSTGRES_PASSWORD: ${DB_PASSWORD}
@@ -24,6 +20,43 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: event-booking-api
+    restart: unless-stopped
+
+    # 1. Load all secrets (JWT, Admin Password) from your local .env
+    env_file:
+      - ./backend/.env
+
+    # 2. Override ONLY the URLs to point to the Docker 'db' container
+    environment:
+      - DATABASE_URL=postgresql+psycopg2://event_user:${DB_PASSWORD}@db:5432/event_booking
+      - TEST_DATABASE_URL=postgresql+psycopg2://event_user:${DB_PASSWORD}@db:5432/event_booking_test
+
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+    # 3. Create test DB, run migrations, and start the server
+    command: >
+      bash -c "PGPASSWORD=\$${DB_PASSWORD} psql -h db -U event_user -d event_booking -c 'CREATE DATABASE event_booking_test;' || true && alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: event-booking-web
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
 
 volumes:
   postgres_data:
