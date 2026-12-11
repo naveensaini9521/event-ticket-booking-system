@@ -1,8 +1,9 @@
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
+from datetime import datetime, timezone
 
 from app.models.event import Event
-from app.schemas.event import EventCreateRequest
+from app.schemas.event import EventCreateRequest, EventSearchQuery
 
 
 def create_event(db: Session, payload: EventCreateRequest) -> Event:
@@ -27,3 +28,34 @@ def create_event(db: Session, payload: EventCreateRequest) -> Event:
     db.commit()
     db.refresh(event)
     return event
+
+def list_upcoming_events(db: Session) -> list[Event]:
+    now = datetime.now(timezone.utc)
+    return (
+        db.query(Event)
+        .filter(Event.event_datetime > now)
+        .order_by(Event.event_datetime.asc())
+        .all()
+    )
+
+
+def search_events(db: Session, q: EventSearchQuery) -> list[Event]:
+    now = datetime.now(timezone.utc)
+    query = db.query(Event).filter(Event.event_datetime > now)
+
+    if q.name:
+        query = query.filter(Event.name.ilike(f"%{q.name}%"))
+    if q.venue:
+        query = query.filter(Event.venue.ilike(f"%{q.venue}%"))
+    if q.category:
+        query = query.filter(Event.category == q.category)
+    if q.min_price is not None:
+        query = query.filter(Event.ticket_price >= q.min_price)
+    if q.max_price is not None:
+        query = query.filter(Event.ticket_price <= q.max_price)
+    if q.from_date:
+        query = query.filter(Event.event_datetime >= q.from_date)
+    if q.to_date:
+        query = query.filter(Event.event_datetime <= q.to_date)
+
+    return query.order_by(Event.event_datetime.asc()).all()
