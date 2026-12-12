@@ -10,7 +10,7 @@ app.add_middleware(
         "http://localhost:5173", 
         "http://127.0.0.1:5173", 
         "http://localhost:8080",
-        "https://your-new-vercel-url.vercel.app",
+        "https://event-ticket-booking-system-hazel.vercel.app",
     ],
     allow_credentials=True,
     allow_methods=["*"],
