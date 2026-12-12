@@ -27,7 +27,6 @@ COPY app/ ./app/
 COPY alembic/ ./alembic/
 COPY alembic.ini .
 COPY .env.example .
-COPY seed_admin.py .
 
 EXPOSE 8000
 
