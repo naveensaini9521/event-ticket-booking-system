@@ -30,17 +30,6 @@ chmod +x start.sh
 ./start.sh
 ```
 
-
-
-**Or run it manually:**
-
-```bash
-cp .env.example .env
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env
-docker compose up --build -d
-```
-
 ### Access the App
 browser: http://localhost:8080
 
@@ -52,6 +41,15 @@ The database is automatically seeded with an admin account on startup (for local
 - **Password:** `admin123`
 
 ---
+
+**Or run it manually:**
+
+```bash
+cp .env.example .env
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+docker compose up --build -d
+```
 
 ## Running the Tests
 
