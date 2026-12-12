@@ -14,12 +14,23 @@ The easiest way to run this project is with **Docker**. Cross-platform startup s
 
 ### Run the Application
 
+**1. Clone the repository:**
+
+```bash
+git clone https://github.com/naveensaini9521/event-ticket-booking-system.git
+cd event-ticket-booking-system
+```
+
+**2. Start the application:**
+
 **Mac / Linux:**
 
 ```bash
 chmod +x start.sh
 ./start.sh
 ```
+
+
 
 **Or run it manually:**
 
@@ -31,9 +42,7 @@ docker compose up --build -d
 ```
 
 ### Access the App
-
-- **Frontend:** http://localhost:8080
-- **Backend API Docs:** http://localhost:8000/docs
+browser: http://localhost:8080
 
 ### Default Admin Account
 
