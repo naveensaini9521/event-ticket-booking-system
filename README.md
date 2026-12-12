@@ -4,6 +4,13 @@ A full-stack event ticket booking platform built with **FastAPI + PostgreSQL** o
 
 ---
 
+## Live Demo
+
+- **Frontend:** [Event Ticket Booking System](https://event-ticket-booking-system-hazel.vercel.app)
+- **Backend API Documentation:** [Swagger UI](https://event-ticket-booking-system-p2jt.onrender.com/docs)
+
+---
+
 ## Quick Start (Docker)
 
 The easiest way to run this project is with **Docker**. Cross-platform startup scripts set up your environment variables and start the containers.
