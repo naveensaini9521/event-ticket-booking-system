@@ -8,7 +8,6 @@ RUN apt-get update && apt-get install -y \
     gcc \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy requirements and install them into a local directory
 COPY requirements.txt .
 RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
@@ -17,21 +16,18 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# Install ONLY the runtime dependencies (Postgres CLI for the startup script)
-# We do NOT install gcc or libpq-dev here.
 RUN apt-get update && apt-get install -y \
     libpq5 \
     postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy the installed python packages from the builder stage
 COPY --from=builder /install /usr/local
 
-# Copy ONLY the application code and config files
 COPY app/ ./app/
 COPY alembic/ ./alembic/
 COPY alembic.ini .
 COPY .env.example .
+COPY seed_admin.py .
 
 EXPOSE 8000
 
